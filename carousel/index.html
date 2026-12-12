@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carousel | aframe preview test site</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #f5f3ee;
+      color: #222923;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+
+    main {
+      width: min(70rem, 100%);
+      margin-inline: auto;
+      padding: clamp(2rem, 7vw, 5rem) clamp(1rem, 5vw, 3rem);
+    }
+
+    h1 {
+      margin: 0 0 1.5rem;
+      font-size: clamp(2.5rem, 7vw, 4.5rem);
+      line-height: 1.05;
+      letter-spacing: -.05em;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      padding: 1.5rem;
+      border: 1px solid #22292326;
+      border-radius: 1.25rem;
+      background: #dbe7d6;
+    }
+
+    .card:nth-child(2) { background: #f3dfb5; }
+    .card:nth-child(3) { background: #dce5ed; }
+
+    .card-number {
+      display: grid;
+      place-items: center;
+      width: 3rem;
+      height: 3rem;
+      border: 1px solid currentColor;
+      border-radius: 50%;
+      font-weight: 600;
+    }
+
+    .card h2 { margin: 2.75rem 0 .25rem; }
+    .card p { margin: 0; }
+
+    .dots { display: none; }
+
+    .dots button {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: #324a3b;
+      cursor: pointer;
+    }
+
+    .dots button::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border: 1px solid currentColor;
+      border-radius: 50%;
+    }
+
+    .dots button[aria-current="true"]::before {
+      width: 14px;
+      height: 14px;
+      background: currentColor;
+    }
+
+    :focus-visible { outline: 2px solid #324a3b; }
+
+    @media (max-width: 42rem) {
+      .cards {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: 100%;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+      }
+
+      .cards::-webkit-scrollbar { display: none; }
+      .card { scroll-snap-align: start; }
+      .dots:not([hidden]) { display: flex; justify-content: center; margin-top: .5rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Carousel</h1>
+    <div class="cards" id="cards" role="group" aria-label="Carousel cards">
+      <article class="card">
+        <span class="card-number" aria-hidden="true">01</span>
+        <h2>Forest trail</h2>
+        <p>Follow a quiet path beneath the trees.</p>
+      </article>
+      <article class="card">
+        <span class="card-number" aria-hidden="true">02</span>
+        <h2>Desert dunes</h2>
+        <p>Watch the afternoon light move across the sand.</p>
+      </article>
+      <article class="card">
+        <span class="card-number" aria-hidden="true">03</span>
+        <h2>Ocean coast</h2>
+        <p>Take the long way along the water.</p>
+      </article>
+    </div>
+    <div class="dots" role="group" aria-label="Choose a card" hidden>
+      <button type="button" aria-label="Show card 1: Forest trail" aria-controls="cards" aria-current="true"></button>
+      <button type="button" aria-label="Show card 2: Desert dunes" aria-controls="cards"></button>
+      <button type="button" aria-label="Show card 3: Ocean coast" aria-controls="cards"></button>
+    </div>
+  </main>
+  <script>
+    const track = document.querySelector('.cards');
+    const cards = Array.from(track.children);
+    const dots = document.querySelector('.dots');
+    const buttons = Array.from(dots.children);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    function cardOffset(card) {
+      return card.getBoundingClientRect().left - track.getBoundingClientRect().left;
+    }
+
+    function updateDots() {
+      const distances = cards.map(card => Math.abs(cardOffset(card)));
+      const current = distances.indexOf(Math.min(...distances));
+      if (buttons[current].hasAttribute('aria-current')) return;
+
+      dots.querySelector('[aria-current]').removeAttribute('aria-current');
+      buttons[current].setAttribute('aria-current', 'true');
+    }
+
+    buttons.forEach((button, index) => {
+      button.addEventListener('click', () => {
+        track.scrollBy({ left: cardOffset(cards[index]), behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+      });
+    });
+
+    track.addEventListener('scroll', updateDots, { passive: true });
+    window.addEventListener('resize', updateDots);
+    updateDots();
+    dots.hidden = false;
+  </script>
+</body>
+</html>
