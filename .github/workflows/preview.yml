@@ -1,0 +1,35 @@
+# The workflow of renderbetter/aframe-preview-site, the public test repository every aframe preview's repo channel
+# works on. It is kept here until it is pushed to that repository's main as .github/workflows/preview.yml, and it
+# never runs in this one. src/preview/preview-site-workflow.test.ts checks that dotai reads its status as a preview.
+#
+# On every push to any branch it gives the commit the status "preview", passed, linking that commit's pages on the
+# preview site Worker (aframe/preview-site-worker/) at /?c=<commit>. The commit is in the query, not the path, so a
+# page keeps its path from commit to commit, as a customer's preview does, and its review notes with it. The
+# repository variable PREVIEW_SITE_BASE holds that Worker's
+# address, https://aframe-preview-site.<the previews' workers.dev subdomain>.workers.dev, which the aframe preview
+# deploy prints. The job's own GITHUB_TOKEN sets the status, and may do nothing else.
+name: preview
+on:
+  push:
+    branches: ["**"]
+permissions:
+  statuses: write
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Link this commit's pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW_SITE_BASE: ${{ vars.PREVIEW_SITE_BASE }}
+        run: |
+          case "$PREVIEW_SITE_BASE" in
+            https://*) ;;
+            *) echo "::error::Set the repository variable PREVIEW_SITE_BASE to the preview site Worker's https address"; exit 1 ;;
+          esac
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/statuses/${GITHUB_SHA}" \
+            -f state=success \
+            -f context=preview \
+            -f description="This commit's pages" \
+            -f target_url="${PREVIEW_SITE_BASE%/}/?c=${GITHUB_SHA}"
