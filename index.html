@@ -8,6 +8,16 @@
 </head>
 <body>
   <h1>aframe preview test site</h1>
+  <img id="qa-photo" src="content/qa-photo-470.png" alt="QA test photo 470" width="640" height="480" style="max-width: 100%; height: auto;">
+  <script>
+    const previewCommit = new URLSearchParams(location.search).get('c');
+    if (previewCommit) {
+      const photo = document.getElementById('qa-photo');
+      const photoUrl = new URL(photo.src);
+      photoUrl.searchParams.set('c', previewCommit);
+      photo.src = photoUrl.href;
+    }
+  </script>
   <p>Render Better's renderbetter.ai previews change this site to test their repository work. Nothing here is a customer's.</p>
 </body>
 </html>
